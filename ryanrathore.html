@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Lamborghini Driving Game - Ryan's Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { margin: 0; background: #222; overflow: hidden; }
+    canvas { display: block; margin: auto; background: #444; touch-action: none; }
+    .controls {
+      display: none;
+      position: absolute;
+      left: 0; right: 0; bottom: 30px;
+      width: 100vw; text-align: center;
+      user-select: none;
+    }
+    .btn {
+      width: 70px; height: 70px; margin: 0 30px;
+      font-size: 40px; background: #ffeb3b; border: none;
+      border-radius: 35px; color: #333; font-weight: bold;
+      opacity: 0.7;
+      touch-action: manipulation;
+    }
+    @media (max-width: 700px) {
+      .controls { display: block; }
+      canvas { height: 90vh !important; width: 98vw !important; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+<div class="controls" id="mobileControls">
+  <button class="btn" id="btnLeft">&#8592;</button>
+  <button class="btn" id="btnRight">&#8594;</button>
+</div>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let roadWidth = 200;
+let car = { x: canvas.width/2 - 20, y: canvas.height - 100, width: 40, height: 80, color: "yellow" };
+let keys = { left: false, right: false };
+let mobile = window.innerWidth < 700;
+if(mobile) document.getElementById("mobileControls").style.display = "block";
+
+// Mobile controls setup
+if(mobile) {
+  document.getElementById("btnLeft").ontouchstart = (e) => { e.preventDefault(); keys.left = true; };
+  document.getElementById("btnLeft").ontouchend = (e) => { e.preventDefault(); keys.left = false; };
+  document.getElementById("btnRight").ontouchstart = (e) => { e.preventDefault(); keys.right = true;};
+  document.getElementById("btnRight").ontouchend = (e) => { e.preventDefault(); keys.right = false; };
+}
+
+// Laptop controls
+window.addEventListener("keydown", e => {
+  if(e.key === "ArrowLeft") keys.left = true;
+  if(e.key === "ArrowRight") keys.right = true;
+});
+window.addEventListener("keyup", e => {
+  if(e.key === "ArrowLeft") keys.left = false;
+  if(e.key === "ArrowRight") keys.right = false;
+});
+
+let obstacles = [];
+function spawnObstacle() {
+  let x = canvas.width/2 - roadWidth/2 + Math.random() * (roadWidth-40);
+  obstacles.push({ x, y: -80, width: 40, height: 80, color: "red" });
+}
+let obstacleInterval;
+
+function update() {
+  if(keys.left && car.x > canvas.width/2 - roadWidth/2) car.x -= 5;
+  if(keys.right && car.x+car.width < canvas.width/2+roadWidth/2) car.x += 5;
+  for(let obs of obstacles) {
+    obs.y += 5;
+    if(checkCollision(car, obs)) {
+      alert("Game Over! Your Lamborghini crashed!");
+      document.location.reload();
+    }
+  }
+}
+function drawRoad() {
+  ctx.fillStyle = "gray";
+  ctx.fillRect(canvas.width/2 - roadWidth/2, 0, roadWidth, canvas.height);
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 5;
+  ctx.setLineDash([20,20]);
+  ctx.beginPath();
+  ctx.moveTo(canvas.width/2, 0);
+  ctx.lineTo(canvas.width/2, canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+function drawCar(car) {
+  ctx.fillStyle = car.color;
+  ctx.fillRect(car.x, car.y, car.width, car.height);
+}
+function drawObstacles() {
+  for(let obs of obstacles) {
+    ctx.fillStyle = obs.color;
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+  }
+}
+function checkCollision(a, b) {
+  return !(a.y+a.height < b.y || a.y > b.y+b.height || a.x+a.width < b.x || a.x > b.x+b.width);
+}
+
+// Intro screen
+function showIntro(callback) {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#111";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.font = "bold 40px Arial";
+  ctx.fillStyle = "#ffeb3b";
+  ctx.textAlign = "center";
+  ctx.fillText("Ryan's Game", canvas.width/2, canvas.height/2 - 20);
+  ctx.font = "20px Arial";
+  ctx.fillStyle = "#fff";
+  ctx.fillText("Lamborghini Driving!", canvas.width/2, canvas.height/2 + 30);
+  setTimeout(callback, 2000);
+}
+
+function gameLoop() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawRoad();
+  update();
+  drawCar(car);
+  drawObstacles();
+  requestAnimationFrame(gameLoop);
+}
+
+showIntro(() => {
+  obstacleInterval = setInterval(spawnObstacle, 2000);
+  gameLoop();
+});
+</script>
+</body>
+</html>
